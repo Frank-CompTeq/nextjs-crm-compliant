@@ -1,0 +1,244 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum ConsentMode {
+  EXPRESS
+  IMPLICIT
+}
+
+enum SubscriptionStatus {
+  SUBSCRIBED
+  UNSUBSCRIBED
+  SUPPRESSED
+}
+
+enum MessageStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  OPEN
+  CLICK
+  BOUNCE
+  COMPLAINT
+  UNSUB
+}
+
+enum ThreadDirection {
+  IN
+  OUT
+}
+
+enum Role {
+  ADMIN
+  USER
+  VIEWER
+}
+
+model User {
+  id        String  @id @default(cuid())
+  email     String  @unique
+  name      String?
+  role      Role    @default(USER)
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Organisation {
+  id        String   @id @default(cuid())
+  name      String
+  domain    String?
+  sector    String?
+  contacts  Contact[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Contact {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  firstName     String?
+  lastName      String?
+  phone         String?
+  language      String? // fr|en
+  country       String?
+  province      String?
+  source        String?
+  tags          String[]
+  organisation  Organisation? @relation(fields: [organisationId], references: [id])
+  organisationId String?
+  leads         Lead[]
+  consents      Consent[]
+  subscriptions Subscription[]
+  threads       Thread[]
+  messages      Message[]
+  notes         Note[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Pipeline {
+  id        String  @id @default(cuid())
+  name      String
+  stages    Stage[]
+  leads     Lead[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Stage {
+  id         String   @id @default(cuid())
+  name       String
+  order      Int
+  pipeline   Pipeline @relation(fields: [pipelineId], references: [id])
+  pipelineId String
+  leads      Lead[]
+}
+
+model Lead {
+  id          String    @id @default(cuid())
+  contact     Contact   @relation(fields: [contactId], references: [id])
+  contactId   String
+  pipeline    Pipeline  @relation(fields: [pipelineId], references: [id])
+  pipelineId  String
+  stage       Stage     @relation(fields: [stageId], references: [id])
+  stageId     String
+  amount      Decimal?
+  probability Int?
+  ownerId     String?
+  nextActionAt DateTime?
+  status      String?   // open|won|lost
+  notes       Note[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Note {
+  id        String  @id @default(cuid())
+  lead      Lead?   @relation(fields: [leadId], references: [id])
+  leadId    String?
+  contact   Contact? @relation(fields: [contactId], references: [id])
+  contactId String?
+  content   String
+  authorId  String?
+  createdAt DateTime @default(now())
+}
+
+model Consent {
+  id          String      @id @default(cuid())
+  contact     Contact     @relation(fields: [contactId], references: [id])
+  contactId   String
+  channel     String      // "email" | "sms"
+  mode        ConsentMode
+  purpose     String      // ex: "newsletter-leads"
+  proofJson   Json        // {ip, userAgent, formUrl, checkboxText}
+  obtainedAt  DateTime
+  expiresAt   DateTime?
+  source      String?
+  createdAt   DateTime    @default(now())
+}
+
+model List {
+  id            String         @id @default(cuid())
+  name          String
+  description   String?
+  ruleJson      Json?
+  subscriptions Subscription[]
+  campaigns     Campaign[]
+}
+
+model Subscription {
+  id         String             @id @default(cuid())
+  contact    Contact            @relation(fields: [contactId], references: [id])
+  contactId  String
+  list       List               @relation(fields: [listId], references: [id])
+  listId     String
+  status     SubscriptionStatus @default(SUBSCRIBED)
+  unsubAt    DateTime?
+  reason     String?
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+}
+
+model Template {
+  id        String  @id @default(cuid())
+  name      String
+  subject   String
+  html      String
+  text      String
+  variables Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Campaign {
+  id          String    @id @default(cuid())
+  name        String
+  list        List      @relation(fields: [listId], references: [id])
+  listId      String
+  status      String    @default("draft") // draft|ready|sending|done
+  scheduledAt DateTime?
+  sentAt      DateTime?
+  messages    Message[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Message {
+  id           String      @id @default(cuid())
+  campaign     Campaign?   @relation(fields: [campaignId], references: [id])
+  campaignId   String?
+  contact      Contact     @relation(fields: [contactId], references: [id])
+  contactId    String
+  subject      String
+  bodyRendered String
+  providerMsgId String?
+  status       MessageStatus @default(QUEUED)
+  sentAt       DateTime?
+  events       Event[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model Event {
+  id         String  @id @default(cuid())
+  message    Message @relation(fields: [messageId], references: [id])
+  messageId  String
+  type       String
+  metaJson   Json?
+  occurredAt DateTime
+  createdAt  DateTime @default(now())
+}
+
+model Inbox {
+  id        String  @id @default(cuid())
+  address   String  @unique
+  threads   Thread[]
+}
+
+model Thread {
+  id        String         @id @default(cuid())
+  contact   Contact        @relation(fields: [contactId], references: [id])
+  contactId String
+  inbox     Inbox          @relation(fields: [inboxId], references: [id])
+  inboxId   String
+  messages  ThreadMessage[]
+  createdAt DateTime       @default(now())
+}
+
+model ThreadMessage {
+  id        String          @id @default(cuid())
+  thread    Thread          @relation(fields: [threadId], references: [id])
+  threadId  String
+  direction ThreadDirection
+  content   String
+  llmState  String?         // draft|needs_review|approved|sent
+  llmReport Json?
+  createdAt DateTime        @default(now())
+}

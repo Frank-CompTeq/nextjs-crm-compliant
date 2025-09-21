@@ -1,0 +1,114 @@
+// Version SQLite simplifiée du schéma Prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  role      String   @default("USER") // ADMIN, USER, VIEWER
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Contact {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  firstName     String?
+  lastName      String?
+  phone         String?
+  language      String? // fr|en
+  country       String?
+  province      String?
+  source        String?
+  tags          String? // JSON string instead of array
+  organisation  Organisation? @relation(fields: [organisationId], references: [id])
+  organisationId String?
+  leads         Lead[]
+  consents      Consent[]
+  notes         Note[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Organisation {
+  id        String   @id @default(cuid())
+  name      String
+  domain    String?
+  sector    String?
+  contacts  Contact[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Lead {
+  id          String   @id @default(cuid())
+  email       String
+  firstName   String?
+  lastName    String?
+  company     String?
+  jobTitle    String?
+  source      String?
+  status      String? // NEW, CONTACTED, QUALIFIED, etc.
+  contact     Contact? @relation(fields: [contactId], references: [id])
+  contactId   String?
+  notes       Note[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Note {
+  id        String  @id @default(cuid())
+  lead      Lead?   @relation(fields: [leadId], references: [id])
+  leadId    String?
+  contact   Contact? @relation(fields: [contactId], references: [id])
+  contactId String?
+  content   String
+  authorId  String?
+  createdAt DateTime @default(now())
+}
+
+model Consent {
+  id          String   @id @default(cuid())
+  contact     Contact  @relation(fields: [contactId], references: [id])
+  contactId   String
+  channel     String   // "email" | "sms"
+  mode        String   // "EXPRESS" | "IMPLICIT"
+  purpose     String   // ex: "newsletter-leads"
+  proofJson   String?  // JSON string instead of Json type
+  obtainedAt  DateTime
+  createdAt   DateTime @default(now())
+}
+
+model Campaign {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  status      String   // DRAFT, ACTIVE, PAUSED, COMPLETED
+  startDate   DateTime?
+  endDate     DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Template {
+  id        String   @id @default(cuid())
+  name      String
+  subject   String
+  text      String
+  variables String?  // JSON string instead of Json type
+  createdAt DateTime @default(now())
+}
+
+model Tag {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+}
