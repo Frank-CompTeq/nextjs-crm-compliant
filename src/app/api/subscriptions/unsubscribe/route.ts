@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { SubscriptionStatus } from '@prisma/client'
+import { SubscriptionStatus } from '@/types/prisma-enums'
 
 export async function POST(request: NextRequest) {
   try {
