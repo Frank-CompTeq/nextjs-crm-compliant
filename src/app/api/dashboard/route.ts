@@ -25,13 +25,13 @@ export async function GET() {
     ])
 
     const recentActivity = [
-      ...recentContacts.map((c) => ({
+      ...recentContacts.map((c: any) => ({
         id: `contact-${c.id}`,
         type: 'contact',
         description: `Nouveau contact: ${c.firstName || ''} ${c.lastName || ''}`.trim() || `Nouveau contact: ${c.email}`,
         timestamp: c.createdAt,
       })),
-      ...recentConsents.map((co) => ({
+      ...recentConsents.map((co: any) => ({
         id: `consent-${co.id}`,
         type: 'consent',
         description: `Consentement ${co.mode} pour ${co.contact?.email || ''}`,

@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
     })
 
     // Prepare data for export
-    const exportData = consents.map(consent => ({
+    const exportData = consents.map((consent: any) => ({
       'ID Consentement': consent.id,
       'Email Contact': consent.contact.email,
       'Prénom': consent.contact.firstName || '',

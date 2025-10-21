@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { MessageStatus, SubscriptionStatus } from '@prisma/client'
+import { MessageStatus, SubscriptionStatus } from '@/types/prisma-enums'
 
 interface SESNotification {
   Message: string

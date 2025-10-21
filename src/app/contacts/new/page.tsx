@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { DashboardLayout } from '@/components/layout/dashboard-layout'
@@ -26,6 +26,16 @@ export default function NewContactPage() {
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  // Load tags
+  useEffect(() => {
+    fetch('/api/tags').then(async (res) => {
+      if (res.ok) {
+        const data = await res.json()
+        setAvailableTags(data.tags || [])
+      }
+    })
+  }, [])
+
   if (status === 'loading') {
     return (
       <DashboardLayout>
@@ -40,16 +50,6 @@ export default function NewContactPage() {
     router.push('/auth/signin')
     return null
   }
-
-  // Load tags
-  useState(() => {
-    fetch('/api/tags').then(async (res) => {
-      if (res.ok) {
-        const data = await res.json()
-        setAvailableTags(data.tags || [])
-      }
-    })
-  })
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
